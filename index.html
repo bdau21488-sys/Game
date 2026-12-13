@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Gold Tower Defense M — Web Edition</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+    }
+    body {
+      background: radial-gradient(circle at top, #281e0e 0%, #0d0a06 100%);
+      color: #fff7e2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 8px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .title-box h1 {
+      font-size: 17px;
+      color: #ffd166;
+      letter-spacing: 0.4px;
+    }
+    .title-box span {
+      font-size: 11px;
+      color: #cbb582;
+    }
+    .top-right {
+      display: flex;
+      gap: 6px;
+    }
+    .mail-btn {
+      position: relative;
+      background: linear-gradient(180deg, #3c2d15, #22190b);
+      border: 1px solid #e0ac3b;
+      color: #ffd66b;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    .stage-bar {
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .stage-btn {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: 11px;
+      border-radius: 7px;
+      background: #1c160d;
+      border: 1px solid #523f1e;
+      color: #e8dcc0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .stage-btn.active {
+      background: #ffd166;
+      color: #191206;
+      border-color: #ffd166;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 450px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #1a150d;
+      border: 1px solid #5c4620;
+      padding: 6px 10px;
+      border-radius: 9px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .gold { color: #ffd166; }
+    .lives { color: #ff6b6b; }
+    .wave { color: #4ecdc4; }
+
+    .hero-row {
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 6px;
+    }
+    .hero-pill {
+      flex: 1;
+      min-width: 128px;
+      background: #1b150d;
+      border: 1px solid #4c3a1a;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .hero-pill.active {
+      border-color: #ffd166;
+      background: #2e2311;
+    }
+    .hero-pill.locked {
+      opacity: 0.45;
+    }
+
+    .canvas-frame {
+      position: relative;
+      border: 2px solid #9d772f;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+    }
+    canvas {
+      display: block;
+      background: #1b2619;
+      touch-action: none;
+    }
+
+    .build-bar {
+      width: 100%;
+      max-width: 450px;
+      margin-top: 7px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .action-bar {
+      width: 100%;
+      max-width: 450px;
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #271f13;
+      color: #fff7e2;
+      border: 1px solid #7a5c24;
+      padding: 7px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #372b1b; }
+    button.active {
+      background: linear-gradient(180deg, #ffe07d, #f2b738);
+      color: #191206;
+      border-color: #ffe07d;
+    }
+    button.wave-btn {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #191206;
+      border: none;
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+    button.skill-btn {
+      background: linear-gradient(135deg, #4ecdc4, #2a9d8f);
+      color: #081817;
+      border: none;
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #slotPanel {
+      width: 100%;
+      max-width: 450px;
+      margin-top: 6px;
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      background: #1b150d;
+      border: 1px solid #7a5c24;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    #msgBar {
+      width: 100%;
+      max-width: 450px;
+      margin-top: 6px;
+      min-height: 18px;
+      font-size: 12px;
+      color: #ffd166;
+      text-align: center;
+    }
+
+    /* Hòm Thư */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 70;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #1e180f;
+      border: 2px solid #dfa938;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #473619;
+    }
+    .modal-head h2 { font-size: 15px; color: #ffd166; }
+    .mail-stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .mail-row {
+      background: #292014;
+      border: 1px solid #5c4620;
+      border-radius: 9px;
+      padding: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .m-title { font-size: 13px; font-weight: bold; color: #ffd166; }
+    .m-desc { font-size: 11px; color: #e7dcc4; margin-top: 2px; }
+    .m-done { font-size: 11px; font-weight: bold; color: #52b788; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="title-box">
+      <h1>👑 GOLD TOWER DEFENSE M</h1>
+      <span>Bệ Tháp • Anh Hùng Chặn Đường • Max Bậc</span>
+    </div>
+    <div class="top-right">
+      <button id="btnSound">🔊</button>
+      <button id="btnMail" class="mail-btn">
+        📬 Hòm Thư
+        <span id="mailBadge" class="badge">2</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stage-bar">
+    <button class="stage-btn active" data-stage="0">🗺️ Màn 1</button>
+    <button class="stage-btn" data-stage="1">🗺️ Màn 2</button>
+    <button class="stage-btn" data-stage="2">🗺️ Màn 3</button>
+  </div>
+
+  <div class="hud">
+    <div class="gold">💰 Vàng: <span id="gold">200</span></div>
+    <div class="lives">❤️ Mạng: <span id="lives">10</span></div>
+    <div class="wave">🌊 Đợt: <span id="wave">0</span></div>
+  </div>
+
+  <div class="hero-row" id="heroRow"></div>
+
+  <div class="canvas-frame">
+    <canvas id="gameCanvas" width="420" height="400"></canvas>
+  </div>
+
+  <div class="build-bar" id="buildBar"></div>
+
+  <div class="action-bar">
+    <button id="btnPlaceHero">🛡️ Đặt Anh Hùng Lên Đường</button>
+    <button id="btnSkill" class="skill-btn">✨ Chiêu Anh Hùng</button>
+    <button id="btnSpeed">⏩ 1x</button>
+    <button id="btnWave" class="wave-btn">▶ Gọi Đợt</button>
+  </div>
+
+  <div id="slotPanel">
+    <span id="slotInfo">Tháp</span>
+    <button id="btnUpgrade">⬆ Nâng cấp</button>
+    <button id="btnMaxTier">🔥 Lên Bậc Cao Nhất</button>
+    <button id="btnSell">💸 Bán</button>
+  </div>
+
+  <div id="msgBar">Chạm bệ tròn để xây tháp, hoặc bấm "Đặt Anh Hùng Lên Đường" để chặn quái!</div>
+
+  <!-- Hòm Thư: Chỉ gồm Full Anh Hùng, Tháp Vàng & Các Bậc Cao Nhất -->
+  <div id="mailModal" class="modal-bg">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📬 HÒM THƯ QUÀ TẶNG</h2>
+        <button id="btnCloseMail">✕</button>
+      </div>
+      <div class="mail-stack" id="mailList"></div>
+      <button id="btnClaimAll" class="wave-btn" style="width:100%; padding:9px;">
+        🎁 NHẬN TẤT CẢ
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const MAX_TIER = 5;
+
+    // 3 màn chơi với đường đi & bệ đặt tháp (slots) dọc đường
+    const STAGES = [
+      {
+        name: 'Màn 1: Đồng Cỏ Hoàng Kim',
+        bg: '#1c281a',
+        roadColor: '#614726',
+        path: [
+          { x: 0, y: 75 },
+          { x: 310, y: 75 },
+          { x: 310, y: 205 },
+          { x: 105, y: 205 },
+          { x: 105, y: 330 },
+          { x: 420, y: 330 }
+        ],
+        slots: [
+          { x: 95, y: 135 }, { x: 205, y: 135 }, { x: 365, y: 135 },
+          { x: 205, y: 265 }, { x: 315, y: 265 }, { x: 215, y: 365 }
+        ]
+      },
+      {
+        name: 'Màn 2: Hẻm Núi Thần Tháp',
+        bg: '#182426',
+        roadColor: '#594a34',
+        path: [
+          { x: 0, y: 120 },
+          { x: 155, y: 120 },
+          { x: 155, y: 60 },
+          { x: 285, y: 60 },
+          { x: 285, y: 270 },
+          { x: 130, y: 270 },
+          { x: 130, y: 350 },
+          { x: 420, y: 350 }
+        ],
+        slots: [
+          { x: 80, y: 185 }, { x: 215, y: 125 }, { x: 345, y: 155 },
+          { x: 215, y: 215 }, { x: 65, y: 310 }, { x: 265, y: 315 }
+        ]
+      },
+      {
+        name: 'Màn 3: Pháo Đài Rồng Vàng',
+        bg: '#261b18',
+        roadColor: '#664324',
+        path: [
+          { x: 65, y: 0 },
+          { x: 65, y: 165 },
+          { x: 210, y: 165 },
+          { x: 210, y: 65 },
+          { x: 350, y: 65 },
+          { x: 350, y: 295 },
+          { x: 170, y: 295 },
+          { x: 170, y: 400 }
+        ],
+        slots: [
+          { x: 135, y: 110 }, { x: 280, y: 125 }, { x: 280, y: 225 },
+          { x: 115, y: 235 }, { x: 265, y: 350 }, { x: 95, y: 345 }
+        ]
+      }
+    ];
+
+    const TOWERS = {
+      archer: { key: 'archer', name: 'Tháp Cung', short: 'Cung', cost: 50, baseDmg: 17, range: 115, cd: 24, splash: 0, slow: 0, goldDrop: 0, color: '#90be6d', icon: '🏹' },
+      cannon: { key: 'cannon', name: 'Tháp Pháo', short: 'Pháo', cost: 85, baseDmg: 36, range: 125, cd: 46, splash: 46, slow: 0, goldDrop: 0, color: '#f77f00', icon: '💣' },
+      ice:    { key: 'ice',    name: 'Tháp Băng', short: 'Băng', cost: 70, baseDmg: 13, range: 118, cd: 32, splash: 36, slow: 0.45, goldDrop: 0, color: '#4cc9f0', icon: '❄️' },
+      gold:   { key: 'gold',   name: 'Tháp Vàng', short: 'Vàng', cost: 90, baseDmg: 28, range: 132, cd: 22, splash: 0, slow: 0, goldDrop: 6, color: '#ffd166', icon: '👑' }
+    };
+
+    const HEROES = [
+      { id: 'knight', name: 'Hiệp Sĩ Vàng', icon: '🛡️', skill: 'Chấn Động Hoàng Kim', desc: 'Chặn & đánh quái trên đường + chiêu gây 65 ST toàn bộ & +30💰', cdMax: 420, color: '#ffd166' },
+      { id: 'archer_h', name: 'Cung Thủ Linh Thú', icon: '🏹', skill: 'Mưa Tên Xuyên Giáp', desc: 'Bắn tầm xa trên đường + chiêu gây 105 ST lên quái đầu hàng', cdMax: 330, color: '#80ed99' },
+      { id: 'king', name: 'Vua Midas', icon: '👑', skill: 'Kim Ngân Bộc Phát', desc: 'Đánh rơi vàng liên tục + chiêu nhận +60💰 & làm chậm quái', cdMax: 450, color: '#ffbe0b' }
+    ];
+
+    // Hòm thư: chỉ gồm Full Anh Hùng, Tháp Vàng & Các Bậc Cao Nhất
+    const mailboxItems = [
+      {
+        id: 'mail_full_heroes',
+        title: '🦸 Full Anh Hùng',
+        desc: 'Mở khóa toàn bộ 3 Anh Hùng chặn đường',
+        claimed: false,
+        apply() {
+          HEROES.forEach(h => unlockedHeroes.add(h.id));
+        }
+      },
+      {
+        id: 'mail_gold_max',
+        title: '👑 Tháp Vàng & Các Bậc Cao Nhất',
+        desc: 'Mở khóa Tháp Vàng + nâng toàn bộ tháp trên sân lên Bậc V (MAX)',
+        claimed: false,
+        apply() {
+          goldUnlocked = true;
+          placedTowers.forEach(t => { t.tier = MAX_TIER; });
+          if (selectedTower) selectedTower.tier = MAX_TIER;
+        }
+      }
+    ];
+
+    let soundOn = true;
+    let audioCtx = null;
+    function beep(freq, dur = 0.08, type = 'triangle', vol = 0.06) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    let stageIndex = 0;
+    let gold = 200;
+    let lives = 10;
+    let wave = 0;
+    let speed = 1;
+    let goldUnlocked = false;
+    let buildType = 'archer';
+    let placingHero = false;
+
+    let unlockedHeroes = new Set(['knight']);
+    let activeHeroId = 'knight';
+    let heroPos = { x: 205, y: 205, cd: 0, angle: 0 };
+    let globalSlowTimer = 0;
+
+    let placedTowers = []; // { slotIndex, x, y, type, tier, spent, cd, angle }
+    let selectedTower = null;
+    let enemies = [];
+    let projectiles = [];
+    let effects = [];
+    let texts = [];
+    let waveRunning = false;
+    let queue = [];
+    let spawnTimer = 0;
+    let isGameOver = false;
+
+    const goldEl = document.getElementById('gold');
+    const livesEl = document.getElementById('lives');
+    const waveEl = document.getElementById('wave');
+    const msgBar = document.getElementById('msgBar');
+    const heroRow = document.getElementById('heroRow');
+    const buildBar = document.getElementById('buildBar');
+    const btnPlaceHero = document.getElementById('btnPlaceHero');
+    const btnSkill = document.getElementById('btnSkill');
+    const btnSpeed = document.getElementById('btnSpeed');
+    const btnWave = document.getElementById('btnWave');
+    const btnSound = document.getElementById('btnSound');
+    const slotPanel = document.getElementById('slotPanel');
+    const slotInfo = document.getElementById('slotInfo');
+    const btnUpgrade = document.getElementById('btnUpgrade');
+    const btnMaxTier = document.getElementById('btnMaxTier');
+    const btnSell = document.getElementById('btnSell');
+
+    const mailModal = document.getElementById('mailModal');
+    const mailList = document.getElementById('mailList');
+    const mailBadge = document.getElementById('mailBadge');
+    const btnMail = document.getElementById('btnMail');
+    const btnCloseMail = document.getElementById('btnCloseMail');
+    const btnClaimAll = document.getElementById('btnClaimAll');
+
+    function say(t) { msgBar.textContent = t; }
+    function popText(x, y, t, c = '#ffd166') { texts.push({ x, y, t, c, a: 1 }); }
+    function getStage() { return STAGES[stageIndex]; }
+    function getHero() { return HEROES.find(h => h.id === activeHeroId) || HEROES[0]; }
+
+    function towerDamage(t) {
+      const cfg = TOWERS[t.type];
+      return Math.round(cfg.baseDmg * (1 + (t.tier - 1) * 0.48));
+    }
+
+    function towerRange(t) {
+      return TOWERS[t.type].range + (t.tier - 1) * 10;
+    }
+
+    function towerCooldown(t) {
+      return Math.max(10, TOWERS[t.type].cd - (t.tier - 1) * 3);
+    }
+
+    function loadStage(idx) {
+      stageIndex = idx;
+      document.querySelectorAll('.stage-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      placedTowers = [];
+      selectedTower = null;
+      enemies = [];
+      projectiles = [];
+      effects = [];
+      texts = [];
+      queue = [];
+      waveRunning = false;
+      isGameOver = false;
+      wave = 0;
+      lives = 10;
+      gold = 200;
+      const p = getStage().path;
+      heroPos.x = p[Math.floor(p.length / 2)].x;
+      heroPos.y = p[Math.floor(p.length / 2)].y;
+      heroPos.cd = 0;
+      placingHero = false;
+      refreshSlotPanel();
+      updateUI();
+      say(`Đã vào ${getStage().name}!`);
+    }
+
+    document.querySelectorAll('.stage-btn').forEach(btn => {
+      btn.addEventListener('click', () => loadStage(Number(btn.dataset.stage)));
+    });
+
+    function renderHeroes() {
+      heroRow.innerHTML = '';
+      HEROES.forEach(h => {
+        const open = unlockedHeroes.has(h.id);
+        const sel = h.id === activeHeroId;
+        const card = document.createElement('div');
+        card.className = `hero-pill ${sel ? 'active' : ''} ${!open ? 'locked' : ''}`;
+        card.innerHTML = `
+          <div><b>${h.icon} ${h.name}</b></div>
+          <div style="color:#d6c7a5; margin-top:2px;">${open ? h.skill : '🔒 Trong Hòm Thư'}</div>
+        `;
+        card.onclick = () => {
+          if (!open) {
+            say(`Mở 📬 Hòm Thư để nhận ${h.name}!`);
+            return;
+          }
+          activeHeroId = h.id;
+          heroPos.cd = 0;
+          renderHeroes();
+          updateUI();
+          say(`${h.name}: ${h.desc}`);
+        };
+        heroRow.appendChild(card);
+      });
+    }
+
+    function renderBuildBar() {
+      buildBar.innerHTML = '';
+      Object.values(TOWERS).forEach(cfg => {
+        const isGoldLocked = cfg.key === 'gold' && !goldUnlocked;
+        const b = document.createElement('button');
+        b.className = buildType === cfg.key && !isGoldLocked && !placingHero ? 'active' : '';
+        b.textContent = isGoldLocked ? `🔒 ${cfg.short}` : `${cfg.icon} ${cfg.short} (${cfg.cost})`;
+        b.onclick = () => {
+          if (isGoldLocked) {
+            say('Mở 📬 Hòm Thư để mở khóa Tháp Vàng!');
+            return;
+          }
+          placingHero = false;
+          selectedTower = null;
+          refreshSlotPanel();
+          buildType = cfg.key;
+          renderBuildBar();
+          updateUI();
+          say(`Chọn ${cfg.name} — chạm vào bệ tròn trên bản đồ để xây.`);
+        };
+        buildBar.appendChild(b);
+      });
+    }
+
+    function renderMail() {
+      const rem = mailboxItems.filter(m => !m.claimed).length;
+      mailBadge.textContent = rem;
+      mailBadge.style.display = rem > 0 ? 'inline-block' : 'none';
+      btnClaimAll.disabled = rem === 0;
+      btnClaimAll.textContent = rem > 0 ? '🎁 NHẬN TẤT CẢ' : '✅ ĐÃ NHẬN HẾT';
+
+      mailList.innerHTML = '';
+      mailboxItems.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'mail-row';
+        div.innerHTML = `
+          <div>
+            <div class="m-title">${item.title}</div>
+            <div class="m-desc">${item.desc}</div>
+          </div>
+        `;
+        const right = document.createElement('div');
+        if (item.claimed) {
+          right.innerHTML = `<span class="m-done">Đã nhận</span>`;
+        } else {
+          const btn = document.createElement('button');
+          btn.className = 'wave-btn';
+          btn.textContent = 'Nhận';
+          btn.onclick = () => {
+            item.claimed = true;
+            item.apply();
+            beep(780, 0.12, 'triangle', 0.08);
+            renderMail();
+            renderHeroes();
+            renderBuildBar();
+            refreshSlotPanel();
+            updateUI();
+            say(`Đã nhận: ${item.title}`);
+          };
+          right.appendChild(btn);
+        }
+        div.appendChild(right);
+        mailList.appendChild(div);
+      });
+    }
+
+    btnClaimAll.addEventListener('click', () => {
+      mailboxItems.forEach(m => {
+        if (!m.claimed) {
+          m.claimed = true;
+          m.apply();
+        }
+      });
+      beep(880, 0.15, 'triangle', 0.08);
+      renderMail();
+      renderHeroes();
+      renderBuildBar();
+      refreshSlotPanel();
+      updateUI();
+      say('🎁 Đã nhận Full Anh Hùng, Tháp Vàng & Các Bậc Cao Nhất!');
+    });
+
+    btnMail.addEventListener('click', () => { renderMail(); mailModal.classList.add('open'); });
+    btnCloseMail.addEventListener('click', () => mailModal.classList.remove('open'));
+    mailModal.addEventListener('click', e => { if (e.target === mailModal) mailModal.classList.remove('open'); });
+
+    btnSound.addEventListener('click', () => {
